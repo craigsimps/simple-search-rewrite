@@ -88,6 +88,8 @@ try:
     for term, encoded in [('legacy review', 'legacy+review'), ('a+b', 'a%2Bb'),
                           ('café 東京', 'caf%C3%A9+%E6%9D%B1%E4%BA%AC'),
                           ('part/section', 'part/section'), ('100%', '100%25'),
+                          ('v1.2/section', 'v1.2/section'), ('a..b', 'a..b'),
+                          ('%2e%2e', '%252e%252e'),
                           ('a%2Fb', 'a%252Fb'), ('0', '0')]:
         path = '/?s=' + urllib.parse.quote(term, safe='')
         status, location, _, _ = request(path)
@@ -96,6 +98,10 @@ try:
         no_redirect('destination ' + term, '/search/' + encoded + '/', term=term)
     for term in ['/', '//', '/term', 'term/', 'term/feed', 'term/feed/rss2', 'term/page/2', 'term//section']:
         no_redirect('ambiguous slash ' + term, '/?s=' + urllib.parse.quote(term, safe=''), term=term)
+    for term in ['.', '..', 'term/../other', 'term/./other', 'term/..']:
+        no_redirect('dot segment ' + term, '/?s=' + urllib.parse.quote(term, safe=''), term=term)
+    for term in ['term/embed', 'term/embed/section', 'term/page2', 'term/page/2/section']:
+        no_redirect('reserved route ' + term, '/?s=' + urllib.parse.quote(term, safe=''), term=term)
     no_redirect('search filters', '/?s=ssrreleasefixture&post_type=post')
     no_redirect('query page 2', '/?s=ssrreleasefixture&paged=2')
     no_redirect('query page 2 reversed', '/?paged=2&s=ssrreleasefixture')
@@ -116,6 +122,11 @@ try:
     status, location, _, _ = request('/?s=legacy%20review')
     check('configured base redirect', (status, location), (302, base + '/find/legacy+review/'))
     no_redirect('configured base destination', '/find/legacy+review/')
+    fixture.write_text(fixture_php + "add_action( 'init', function () { global $wp_rewrite; $wp_rewrite->pagination_base = 'seite'; } );\n")
+    wp('rewrite', 'flush')
+    for term in ['term/seite/2', 'term/seite2', 'term/seite/2/section']:
+        no_redirect('custom pagination route ' + term, '/?s=' + urllib.parse.quote(term, safe=''), term=term)
+    no_redirect('real custom pagination', '/search/ssrreleasefixture/seite/2/')
     wp('rewrite', 'structure', '')
     no_redirect('plain permalinks', '/?s=legacy%20review')
     output = wp('eval-file', str(root / 'tests/contexts.php'))

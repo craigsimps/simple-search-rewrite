@@ -19,7 +19,7 @@ There are no settings. Activate the plugin to enable redirects and deactivate it
 
 Empty and whitespace-only searches remain on their original query URL. Searches with additional query arguments also remain unchanged: filters such as `post_type`, pagination such as `paged=2`, and feeds must retain their arguments. The guard deliberately skips any request URI containing `&`, regardless of parameter order. Existing pretty search URLs, admin, AJAX and REST requests, feeds and sites with plain permalinks are left alone.
 
-Terms whose leading, trailing or repeated slashes would be normalized, or whose ending matches a feed or pagination route (such as `term/feed` or `term/page/2`), also remain on their query URL so the search keeps its meaning. Ordinary internal slashes such as `part/section` still use pretty URLs. A `search_link` filter that returns the original URL does not cause a redirect loop. Subdirectory home paths are excluded when identifying an existing pretty search URL.
+Terms containing complete `.` or `..` path segments, or leading, trailing or repeated slashes, remain on their query URL so browser normalization cannot change the search. Terms containing feed, embed or pagination route segments also remain unchanged, including `term/feed`, `term/embed`, `term/page/2`, `term/page2` and equivalent routes using the configured pagination base. Ordinary internal slashes such as `part/section` still use pretty URLs. A `search_link` filter that returns the original URL does not cause a redirect loop. Subdirectory home paths are excluded when identifying an existing pretty search URL.
 
 The legacy `wpseo_json_ld_search_url` filter remains for compatibility. It still converts the literal `/?s=` fragment to `/search/`; it does not adapt Yoast's URL template to custom search bases or plain permalinks. This limitation applies to that legacy integration, not the normal search redirect.
 
@@ -35,7 +35,7 @@ The legacy `wpseo_json_ld_search_url` filter remains for compatibility. It still
 * Publish the safe redirect and namespace changes previously available only in GitHub 1.0.1; keep redirects temporary (302).
 * Add direct-access protection and explicit admin, REST, AJAX and feed exclusions.
 * Handle missing request URIs safely and preserve searches with extra query arguments.
-* Preserve ambiguous slash terms, support subdirectory home paths and avoid self-targeting search-link loops.
+* Preserve ambiguous slash and dot segments, respect embed and configured pagination routes, support subdirectory home paths and avoid self-targeting search-link loops.
 * Require WordPress 6.3 and PHP 8.1; verify current WordPress compatibility and add automated checks.
 
 = 1.0.1 =

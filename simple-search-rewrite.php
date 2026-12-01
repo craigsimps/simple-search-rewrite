@@ -93,6 +93,8 @@ function no_rewrite_set( $wp_rewrite ) {
  * @since 1.0.0
  */
 function is_search_permalink( $search_base ) {
+	global $wp_rewrite;
+
 	if ( ! is_search() || is_admin() || wp_doing_ajax() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) || is_feed() ) {
 		return false;
 	}
@@ -103,8 +105,21 @@ function is_search_permalink( $search_base ) {
 		return false;
 	}
 
-	// Core's pretty routes normalize edge/double slashes and reserve feed/page suffixes.
-	if ( str_starts_with( $search_query, '/' ) || str_ends_with( $search_query, '/' ) || str_contains( $search_query, '//' ) || preg_match( '~/(?:feed|rdf|rss|rss2|atom|page/[0-9]+)$~', $search_query ) ) {
+	// Core's pretty routes normalize edge and repeated slashes.
+	if ( str_starts_with( $search_query, '/' ) || str_ends_with( $search_query, '/' ) || str_contains( $search_query, '//' ) ) {
+		return false;
+	}
+
+	// Compare encoded path segments so percent-encoded text in the term stays literal.
+	$encoded_search = str_replace( '%2F', '/', rawurlencode( $search_query ) );
+	if ( preg_match( '~(?:^|/)\.{1,2}(?:/|$)~', $encoded_search ) ) {
+		// Browsers normalize dot segments before WordPress can recover the term.
+		return false;
+	}
+
+	$pagination_base = preg_quote( str_replace( '%2F', '/', rawurlencode( $wp_rewrite->pagination_base ) ), '~' );
+	if ( preg_match( '~/(?:feed|rdf|rss|rss2|atom|embed|' . $pagination_base . '/?[0-9]+)(?:/|$)~', $encoded_search ) ) {
+		// Core pagination accepts both /page/2 and /page2; keep reserved segments intact.
 		return false;
 	}
 
