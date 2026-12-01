@@ -1,0 +1,5 @@
+/vendor/
+/.phpcs-cache
+/tests/__pycache__/
+/build/
+/tools/__pycache__/

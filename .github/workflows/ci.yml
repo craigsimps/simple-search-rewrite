@@ -1,0 +1,67 @@
+name: Plugin checks
+on:
+  push:
+    branches: [master]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - php: '8.1'
+            wordpress: '6.3'
+          - php: '8.1'
+            wordpress: 'latest'
+          - php: '8.4'
+            wordpress: 'latest'
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: wordpress
+          MYSQL_DATABASE: wordpress
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -pwordpress"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mysqli
+          tools: composer, wp-cli
+      - run: composer install --no-interaction --prefer-dist
+      - run: composer lint
+      - run: python3 -m unittest discover -s tests -p 'test_*.py'
+      - name: Install WordPress and plugin
+        run: |
+          mkdir -p /tmp/wordpress
+          wp core download --path=/tmp/wordpress --version='${{ matrix.wordpress }}'
+          wp config create --path=/tmp/wordpress --dbname=wordpress --dbuser=root --dbpass=wordpress --dbhost=127.0.0.1
+          wp core install --path=/tmp/wordpress --url=http://127.0.0.1:8080 --title=Smoke --admin_user=smoke --admin_password=local-test-only --admin_email=smoke@example.test --skip-email
+          ln -s "$GITHUB_WORKSPACE" /tmp/wordpress/wp-content/plugins/simple-search-rewrite
+          wp plugin activate simple-search-rewrite --path=/tmp/wordpress
+          wp rewrite structure '/%postname%/' --path=/tmp/wordpress
+          php -d opcache.enable=0 -S 127.0.0.1:8080 -t /tmp/wordpress "$GITHUB_WORKSPACE/tests/router.php" > /tmp/wp-server.log 2>&1 &
+          for attempt in {1..30}; do
+            if curl --silent --fail http://127.0.0.1:8080/ > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/wp-server.log
+          exit 1
+      - name: Integration tests
+        run: python3 tests/smoke.py /tmp/wordpress http://127.0.0.1:8080
+      - name: Plugin Check on current WordPress
+        if: matrix.wordpress == 'latest'
+        run: |
+          wp plugin install plugin-check --activate --path=/tmp/wordpress
+          python3 tools/build_release.py /tmp/ssr-release
+          wp plugin check /tmp/ssr-release/simple-search-rewrite --path=/tmp/wordpress --require=/tmp/wordpress/wp-content/plugins/plugin-check/cli.php
+      - name: Server log on failure
+        if: failure()
+        run: cat /tmp/wp-server.log

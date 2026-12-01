@@ -1,0 +1,14 @@
+{
+  "name": "craigsimps/simple-search-rewrite",
+  "description": "Temporary redirects to WordPress search permalinks.",
+  "type": "wordpress-plugin",
+  "license": "GPL-3.0-or-later",
+  "require": { "php": ">=8.1" },
+  "require-dev": {
+    "squizlabs/php_codesniffer": "^3.13",
+    "wp-coding-standards/wpcs": "^3.3",
+    "dealerdirect/phpcodesniffer-composer-installer": "^1.1"
+  },
+  "config": { "allow-plugins": { "dealerdirect/phpcodesniffer-composer-installer": true } },
+  "scripts": { "lint": "phpcs" }
+}
