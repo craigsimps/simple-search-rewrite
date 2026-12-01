@@ -55,10 +55,8 @@ $_SERVER['REQUEST_URI'] = '/?s=legacy%20review';
 // An external search_link filter cannot send the public redirect off-site.
 $external_link = static function () { return 'https://untrusted.example.test/search/'; };
 $captured = array();
-$cli_redirect_priority = has_filter( 'wp_redirect', 'WP_CLI\\Utils\\wp_redirect_handler' );
-if ( false !== $cli_redirect_priority ) {
-	remove_filter( 'wp_redirect', 'WP_CLI\\Utils\\wp_redirect_handler', $cli_redirect_priority );
-}
+// WP-CLI versions use different redirect-blocking callbacks; isolate this capture.
+remove_all_filters( 'wp_redirect' );
 $capture_redirect = static function ( $location, $status ) use ( &$captured ) {
 	$captured = array( $location, $status );
 	return false;
