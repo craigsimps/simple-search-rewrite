@@ -34,7 +34,13 @@ jobs:
         with:
           php-version: ${{ matrix.php }}
           extensions: mysqli
-          tools: composer, wp-cli
+          tools: composer
+      - name: Install WP-CLI
+        run: |
+          curl --fail --location --retry 3 https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar -o /tmp/wp-cli.phar
+          php /tmp/wp-cli.phar --info
+          sudo install -m 755 /tmp/wp-cli.phar /usr/local/bin/wp
+          wp --info
       - run: composer install --no-interaction --prefer-dist
       - run: composer lint
       - run: python3 -m unittest discover -s tests -p 'test_*.py'
@@ -64,4 +70,4 @@ jobs:
           wp plugin check /tmp/ssr-release/simple-search-rewrite --path=/tmp/wordpress --require=/tmp/wordpress/wp-content/plugins/plugin-check/cli.php
       - name: Server log on failure
         if: failure()
-        run: cat /tmp/wp-server.log
+        run: test ! -f /tmp/wp-server.log || cat /tmp/wp-server.log
